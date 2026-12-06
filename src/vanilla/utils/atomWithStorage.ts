@@ -130,7 +130,12 @@ export function createJSONStorage<Value>(
         }
         return lastValue
       }
-      const str = getStringStorage()?.getItem(key) ?? null
+      let str: string | null | PromiseLike<string | null>
+      try {
+        str = getStringStorage()?.getItem(key) ?? null
+      } catch {
+        return initialValue
+      }
       if (isPromiseLike(str)) {
         return str.then(parse) as never
       }

@@ -660,6 +660,40 @@ describe('atomWithStorage (with disabled browser storage)', () => {
   })
 })
 
+describe('atomWithStorage (with corrupted browser storage)', () => {
+  beforeEach(() => {
+    // Firefox throws on getItem when the storage file on disk is corrupted
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('File error: Corrupted', 'NS_ERROR_FILE_CORRUPTED')
+    })
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('initial value of atomWithStorage can be used when getItem throws', () => {
+    const countAtom = atomWithStorage<number>('counter', 4)
+
+    const Counter = () => {
+      const [value] = useAtom(countAtom)
+      return (
+        <>
+          <div>count: {value}</div>
+        </>
+      )
+    }
+
+    render(
+      <StrictMode>
+        <Counter />
+      </StrictMode>,
+    )
+
+    expect(screen.getByText('count: 4')).toBeInTheDocument()
+  })
+})
+
 describe('atomWithStorage (with non-browser storage)', () => {
   const addEventListener = window.addEventListener
   const mockAddEventListener = vi.fn()
